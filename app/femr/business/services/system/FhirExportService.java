@@ -6,6 +6,7 @@ import ca.uhn.fhir.util.BundleBuilder;
 import com.google.inject.Inject;
 import femr.business.helpers.FhirCodeableConcepts;
 import femr.business.services.core.IFhirExportService;
+import femr.business.services.core.IKitIdentityService;
 import femr.data.daos.core.*;
 import femr.data.models.core.IPatient;
 import femr.data.models.core.IPatientEncounter;
@@ -42,14 +43,15 @@ public class FhirExportService implements IFhirExportService {
     @Inject
     public FhirExportService(IPatientRepository patientRepository, IEncounterRepository encounterRepository,
                              IPrescriptionRepository prescriptionRepository, IPatientEncounterVitalRepository patientEncounterVitalRepository,
-                             IPatientEncounterTabFieldRepository patientEncounterTabFieldRepository, IPhotoRepository photoRepository, String kitId) {
+                             IPatientEncounterTabFieldRepository patientEncounterTabFieldRepository, IPhotoRepository photoRepository,
+                             IKitIdentityService kitIdentityService) {
         this.patientRepository = patientRepository;
         this.encounterRepository = encounterRepository;
         this.patientEncounterVitalRepository = patientEncounterVitalRepository;
         this.prescriptionRepository = prescriptionRepository;
         this.photoRepository = photoRepository;
         this.patientEncounterTabFieldRepository = patientEncounterTabFieldRepository;
-        this.kitId = kitId;
+        this.kitId = kitIdentityService.getKitId();
     }
 
     /**

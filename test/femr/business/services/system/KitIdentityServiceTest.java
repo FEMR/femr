@@ -9,6 +9,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -114,6 +115,53 @@ public class KitIdentityServiceTest {
 
         Assert.assertEquals(configuredKitId.trim().toLowerCase(), identity.getKitId());
         Assert.assertEquals("ENVIRONMENT", identity.getSource());
+    }
+
+    @Test
+    public void usesConfiguredKitIdWhenProviderProvidesValidUuid() {
+        String configuredKitId = "5be2ed42-77f1-4c4f-9e2b-2c9ce8c6e3a1";
+        KitIdentityService service = newServiceWithKitId(configuredKitId);
+        when(kitIdentityRepository.retrieve()).thenReturn(null);
+        doAnswer(invocation -> invocation.getArgument(0))
+                .when(kitIdentityRepository).create(any(IKitIdentity.class));
+
+        IKitIdentity result = service.getIdentity();
+
+        Assert.assertEquals(configuredKitId, result.getKitId());
+        Assert.assertEquals("ENVIRONMENT", result.getSource());
+    }
+
+    @Test
+    public void rejectsConfiguredKitIdWhenProviderProvidesInvalidUuid() {
+        KitIdentityService service = newServiceWithKitId("not-a-uuid");
+        when(kitIdentityRepository.retrieve()).thenReturn(null);
+
+        try {
+            service.getIdentity();
+            Assert.fail("Expected an invalid configured UUID to be rejected");
+        } catch (IllegalStateException exception) {
+            Assert.assertEquals("KIT_ID must be a valid UUID", exception.getMessage());
+        }
+
+        verify(kitIdentityRepository, never()).create(any(IKitIdentity.class));
+    }
+
+    @Test
+    public void generatesKitIdWhenProviderReturnsBlankValue() {
+        KitIdentityService service = newServiceWithKitId("  ");
+        when(kitIdentityRepository.retrieve()).thenReturn(null);
+        doAnswer(invocation -> invocation.getArgument(0))
+                .when(kitIdentityRepository).create(any(IKitIdentity.class));
+
+        IKitIdentity result = service.getIdentity();
+
+        Assert.assertEquals("GENERATED", result.getSource());
+        assertUuid(result.getKitId());
+    }
+
+    private KitIdentityService newServiceWithKitId(String kitId) {
+        Supplier<String> provider = () -> kitId;
+        return new KitIdentityService(kitIdentityRepository, provider);
     }
 
     private IKitIdentity identity(String kitId, String source) {
